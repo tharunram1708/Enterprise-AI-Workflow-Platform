@@ -65,6 +65,12 @@ Manual MySQL setup option:
 mysql -u root -p < database/mysql_setup.sql
 ```
 
+Then load the realistic data with:
+
+```powershell
+mysql -u root -p < database/seed_realistic_demo_data.sql
+```
+
 Then use this database URL format in `.env`:
 
 ```env

@@ -202,3 +202,6 @@ CREATE TABLE IF NOT EXISTS automation_jobs (
     FOREIGN KEY (workflow_id) REFERENCES workflows (id)
     ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- To load realistic demo records after the schema exists, run:
+-- mysql -u root -p < database/seed_realistic_demo_data.sql
