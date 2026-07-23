@@ -42,6 +42,23 @@ You can also run the same initializer directly:
 .\.venv\Scripts\python scripts\init_database.py
 ```
 
+To load realistic demo data for the workflow platform:
+
+```powershell
+.\.venv\Scripts\python scripts\seed_realistic_data.py
+```
+
+This creates the `kaveri-retail-group` tenant with production-shaped records:
+users, published workflows, form definitions, routing rules, workflow runs,
+approval requests, and automation jobs. Demo login accounts use the password
+`DemoPass!2026`; for example:
+
+```text
+ananya.iyer@kaveri.example.com
+rohan.mehta@kaveri.example.com
+priya.nair@kaveri.example.com
+```
+
 Manual MySQL setup option:
 
 ```powershell
