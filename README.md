@@ -16,17 +16,32 @@ Pydantic schemas, JWT authentication, bcrypt password hashing, and Alembic.
 
 ## Run locally
 
-1. Create a MySQL database.
-2. Copy `.env.example` to `.env` and edit `DATABASE_URL`.
-   You can also run `database/mysql_setup.sql` as a MySQL admin user to create
-   the database, app user, and tables manually.
-3. Install dependencies:
+1. Install dependencies:
 
 ```powershell
 .\.venv\Scripts\pip install -r requirements.txt
 ```
 
-4. Apply migrations:
+2. Configure the Python app against your local MySQL instance:
+
+```powershell
+.\.venv\Scripts\python scripts\configure_mysql.py
+```
+
+This asks for your MySQL host, port, user, password, and database name, then
+writes the local `.env`, creates the database/tables, and loads realistic demo
+data.
+
+To verify which database Python is connected to:
+
+```powershell
+.\.venv\Scripts\python scripts\check_database_connection.py
+```
+
+Manual configuration option: copy `.env.example` to `.env` and edit
+`DATABASE_URL`.
+
+3. Apply migrations:
 
 ```powershell
 .\.venv\Scripts\alembic upgrade head
@@ -77,7 +92,7 @@ Then use this database URL format in `.env`:
 DATABASE_URL="mysql+pymysql://enterprise_ai_app:change-this-mysql-password@localhost:3306/enterprise_ai_platform"
 ```
 
-5. Start the API:
+4. Start the API:
 
 ```powershell
 .\.venv\Scripts\uvicorn app.main:app --reload
