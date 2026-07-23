@@ -1,1 +1,74 @@
-# Enterprise-AI-Workflow-Platform
+# Enterprise AI Workflow & Automation Platform
+
+Phase 1 implementation: FastAPI backend foundation with MySQL, SQLAlchemy ORM,
+Pydantic schemas, JWT authentication, bcrypt password hashing, and Alembic.
+
+## What is included
+
+- Identity API: register, login, refresh, logout, current user.
+- Multi-tenant foundation: tenant records, branding/config/limits fields.
+- Workflow designer foundation: workflow CRUD, version fields, publish status.
+- Rule engine foundation: categorized rules with JSON expressions and priority.
+- Form builder foundation: form definitions with sections and fields.
+- Approval engine foundation: approval requests, matrix data, actions.
+- Automation engine foundation: jobs with trigger, retry, queue metadata.
+- Alembic migration environment wired to the SQLAlchemy models.
+
+## Run locally
+
+1. Create a MySQL database.
+2. Copy `.env.example` to `.env` and edit `DATABASE_URL`.
+   You can also run `database/mysql_setup.sql` as a MySQL admin user to create
+   the database, app user, and tables manually.
+3. Install dependencies:
+
+```powershell
+.\.venv\Scripts\pip install -r requirements.txt
+```
+
+4. Apply migrations:
+
+```powershell
+.\.venv\Scripts\alembic upgrade head
+```
+
+Development shortcut: the app can create the database and any missing tables
+from the SQLAlchemy models when `AUTO_CREATE_DATABASE=true` and
+`AUTO_CREATE_TABLES=true` are set in `.env`.
+
+You can also run the same initializer directly:
+
+```powershell
+.\.venv\Scripts\python scripts\init_database.py
+```
+
+Manual MySQL setup option:
+
+```powershell
+mysql -u root -p < database/mysql_setup.sql
+```
+
+Then use this database URL format in `.env`:
+
+```env
+DATABASE_URL="mysql+pymysql://enterprise_ai_app:change-this-mysql-password@localhost:3306/enterprise_ai_platform"
+```
+
+5. Start the API:
+
+```powershell
+.\.venv\Scripts\uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs`.
+
+## Documentation references used
+
+- FastAPI security and JWT flow: https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/
+- FastAPI database patterns: https://fastapi.tiangolo.com/tutorial/sql-databases/
+- SQLAlchemy ORM/session patterns: https://docs.sqlalchemy.org/en/20/orm/session.html
+- Alembic migration environment: https://alembic.sqlalchemy.org/en/latest/tutorial.html
+- Pydantic settings: https://docs.pydantic.dev/latest/concepts/pydantic_settings/
+- Python bcrypt package: https://github.com/pyca/bcrypt
+- MySQL create user and grants: https://dev.mysql.com/doc/refman/8.4/en/creating-accounts.html
+- MySQL create table syntax: https://dev.mysql.com/doc/refman/8.4/en/create-table.html
