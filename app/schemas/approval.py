@@ -19,6 +19,11 @@ class ApprovalAction(BaseModel):
     next_level: int | None = Field(default=None, ge=1)
 
 
+class ApprovalDelegate(BaseModel):
+    delegated_to_user_id: int = Field(ge=1)
+    reason: str | None = Field(default=None, max_length=255)
+
+
 class ApprovalRead(Timestamped):
     id: int
     tenant_id: int

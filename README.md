@@ -7,12 +7,29 @@ Pydantic schemas, JWT authentication, bcrypt password hashing, and Alembic.
 
 - Identity API: register, login, refresh, logout, current user.
 - Multi-tenant foundation: tenant records, branding/config/limits fields.
-- Workflow designer foundation: workflow CRUD, version fields, publish status.
-- Rule engine foundation: categorized rules with JSON expressions and priority.
-- Form builder foundation: form definitions with sections and fields.
-- Approval engine foundation: approval requests, matrix data, actions.
-- Automation engine foundation: jobs with trigger, retry, queue metadata.
+- Identity platform additions: MFA flag management, sessions/devices, login
+  history, and security policy.
+- Tenant platform additions: tenant analytics, monitoring, backup metadata,
+  billing plan, branding, configuration, and limits.
+- Workflow designer: workflow CRUD, visual JSON model, version fields,
+  publishing, validation, execution, templates, run history, and rollback.
+- Rule engine: categorized rules, nested JSON conditions, dynamic expression
+  testing, execution, audit output, and priority ordering.
+- Form builder: dynamic forms, sections, components, validation rules,
+  conditional field metadata, attachment metadata, drafts, templates, and
+  analytics.
+- Approval engine: multi-level approval requests, dynamic matrix data,
+  escalation, delegation, history, SLA indicators, reassignment, rejection, and
+  notification payloads.
+- Automation engine: scheduled/event/conditional job metadata, retry logic,
+  synchronous Phase 1 processing hooks, monitoring, dead-letter listing, batch
+  run, and failure recovery.
+- Platform foundation endpoints: service registry and runtime configuration.
 - Alembic migration environment wired to the SQLAlchemy models.
+
+See `docs/enterprise-platform-phases.md` and
+`docs/software-requirements-specification.md` for the Phase 1 discovery and
+requirement engineering artifacts.
 
 ## Run locally
 
@@ -80,11 +97,18 @@ Manual MySQL setup option:
 mysql -u root -p < database/mysql_setup.sql
 ```
 
+The manual setup script now includes the Phase 1-10 platform indexes used by
+session history, tenant analytics, workflow history, approval monitoring, and
+automation monitoring endpoints.
+
 Then load the realistic data with:
 
 ```powershell
 mysql -u root -p < database/seed_realistic_demo_data.sql
 ```
+
+The seed data uses workflow `nodes`/`edges` and the safe rule expression grammar
+used by the API rule engine.
 
 Then use this database URL format in `.env`:
 

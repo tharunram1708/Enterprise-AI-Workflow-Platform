@@ -160,6 +160,19 @@ def _create_workflows(db: Session, tenant_id: int) -> dict[str, Workflow]:
             "description": "Collect vendor documentation, score risk, collect approvals, and create the supplier record.",
             "definition": {
                 "trigger": {"type": "form_submitted", "form_key": "vendor-intake"},
+                "nodes": [
+                    {"id": "validate_gstin", "type": "integration", "label": "Validate GSTIN"},
+                    {"id": "risk_scoring", "type": "ai_review", "label": "Risk Scoring"},
+                    {"id": "procurement_review", "type": "approval", "label": "Procurement Review"},
+                    {"id": "finance_review", "type": "approval", "label": "Finance Review"},
+                    {"id": "create_supplier", "type": "integration", "label": "Create Supplier"},
+                ],
+                "edges": [
+                    {"from": "validate_gstin", "to": "risk_scoring"},
+                    {"from": "risk_scoring", "to": "procurement_review"},
+                    {"from": "procurement_review", "to": "finance_review"},
+                    {"from": "finance_review", "to": "create_supplier"},
+                ],
                 "steps": [
                     {"id": "validate_gstin", "type": "integration", "system": "gstin_registry"},
                     {"id": "risk_scoring", "type": "ai_review", "model": "supplier-risk-v2"},
@@ -176,6 +189,17 @@ def _create_workflows(db: Session, tenant_id: int) -> dict[str, Workflow]:
             "description": "Route purchase requests by value, department, budget code, and supplier risk.",
             "definition": {
                 "trigger": {"type": "form_submitted", "form_key": "purchase-request"},
+                "nodes": [
+                    {"id": "budget_check", "type": "rule", "label": "Budget Check"},
+                    {"id": "manager_approval", "type": "approval", "label": "Manager Approval"},
+                    {"id": "finance_approval", "type": "approval", "label": "Finance Approval"},
+                    {"id": "po_creation", "type": "integration", "label": "PO Creation"},
+                ],
+                "edges": [
+                    {"from": "budget_check", "to": "manager_approval"},
+                    {"from": "manager_approval", "to": "finance_approval"},
+                    {"from": "finance_approval", "to": "po_creation"},
+                ],
                 "steps": [
                     {"id": "budget_check", "type": "rule", "category": "spend_control"},
                     {"id": "manager_approval", "type": "approval", "role": "operations_lead"},
@@ -191,6 +215,15 @@ def _create_workflows(db: Session, tenant_id: int) -> dict[str, Workflow]:
             "description": "Watch store inventory levels and create replenishment requests before stockouts.",
             "definition": {
                 "trigger": {"type": "schedule", "cron": "0 */2 * * *"},
+                "nodes": [
+                    {"id": "pull_inventory", "type": "integration", "label": "Pull Inventory"},
+                    {"id": "forecast_demand", "type": "ai_forecast", "label": "Forecast Demand"},
+                    {"id": "create_reorder", "type": "workflow", "label": "Create Reorder"},
+                ],
+                "edges": [
+                    {"from": "pull_inventory", "to": "forecast_demand"},
+                    {"from": "forecast_demand", "to": "create_reorder"},
+                ],
                 "steps": [
                     {"id": "pull_inventory", "type": "integration", "system": "store_pos"},
                     {"id": "forecast_demand", "type": "ai_forecast", "horizon_days": 14},
@@ -228,7 +261,9 @@ def _create_rules(db: Session, tenant_id: int, users: dict[str, User]) -> None:
             "name": "Finance approval required above INR 250,000",
             "priority": 10,
             "expression": {
-                "if": {"field": "purchase.total_amount", "operator": ">", "value": 250000},
+                "field": "purchase.total_amount",
+                "operator": "gt",
+                "value": 250000,
                 "then": {"approval_role": "finance_approver", "approver_user_id": users["finance"].id},
             },
         },
@@ -237,7 +272,9 @@ def _create_rules(db: Session, tenant_id: int, users: dict[str, User]) -> None:
             "name": "High-risk vendors require compliance review",
             "priority": 20,
             "expression": {
-                "if": {"field": "vendor.risk_score", "operator": ">=", "value": 70},
+                "field": "vendor.risk_score",
+                "operator": "gte",
+                "value": 70,
                 "then": {"add_step": "compliance_review", "sla_hours": 16},
             },
         },
@@ -246,7 +283,9 @@ def _create_rules(db: Session, tenant_id: int, users: dict[str, User]) -> None:
             "name": "Reorder when projected stock falls below seven days",
             "priority": 30,
             "expression": {
-                "if": {"field": "inventory.days_of_cover", "operator": "<", "value": 7},
+                "field": "inventory.days_of_cover",
+                "operator": "lt",
+                "value": 7,
                 "then": {"create_purchase_request": True, "urgency": "high"},
             },
         },
@@ -255,7 +294,7 @@ def _create_rules(db: Session, tenant_id: int, users: dict[str, User]) -> None:
             "name": "Escalate critical store maintenance within four hours",
             "priority": 40,
             "expression": {
-                "if": {"all": [{"field": "ticket.priority", "operator": "=", "value": "critical"}]},
+                "all": [{"field": "ticket.priority", "operator": "eq", "value": "critical"}],
                 "then": {"approval_role": "operations_lead", "sla_hours": 4},
             },
         },
@@ -264,7 +303,9 @@ def _create_rules(db: Session, tenant_id: int, users: dict[str, User]) -> None:
             "name": "Reject vendor submissions missing bank verification",
             "priority": 50,
             "expression": {
-                "if": {"field": "vendor.bank_verification_status", "operator": "!=", "value": "verified"},
+                "field": "vendor.bank_verification_status",
+                "operator": "ne",
+                "value": "verified",
                 "then": {"status": "needs_information", "message": "Bank verification must be completed."},
             },
         },

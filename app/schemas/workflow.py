@@ -19,6 +19,22 @@ class WorkflowUpdate(BaseModel):
     definition: JsonDict | None = None
 
 
+class WorkflowExecuteRequest(BaseModel):
+    input_payload: JsonDict = Field(default_factory=dict)
+
+
+class WorkflowRunRead(Timestamped):
+    id: int
+    tenant_id: int
+    workflow_id: int
+    status: str
+    input_payload: JsonDict | None = None
+    output_payload: JsonDict | None = None
+    error_message: str | None = None
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+
+
 class WorkflowRead(Timestamped):
     id: int
     tenant_id: int

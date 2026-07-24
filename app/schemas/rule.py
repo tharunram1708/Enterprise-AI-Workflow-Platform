@@ -18,6 +18,17 @@ class RuleUpdate(BaseModel):
     expression: JsonDict | None = None
 
 
+class RuleTestRequest(BaseModel):
+    facts: JsonDict = Field(default_factory=dict)
+
+
+class RuleExecutionRead(BaseModel):
+    matched: bool
+    expression: JsonDict
+    facts: JsonDict
+    audit: list[str]
+
+
 class RuleRead(Timestamped):
     id: int
     tenant_id: int

@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-from app.schemas.common import JsonList, Timestamped
+from app.schemas.common import JsonDict, JsonList, Timestamped
 
 
 class FormCreate(BaseModel):
@@ -15,6 +15,11 @@ class FormUpdate(BaseModel):
     status: str | None = Field(default=None, max_length=32)
     sections: JsonList | None = None
     fields: JsonList | None = None
+
+
+class FormSubmissionRequest(BaseModel):
+    data: JsonDict = Field(default_factory=dict)
+    attachments: JsonList = Field(default_factory=list)
 
 
 class FormRead(Timestamped):

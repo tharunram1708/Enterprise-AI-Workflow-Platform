@@ -75,6 +75,19 @@ VALUES
     1,
     JSON_OBJECT(
       'trigger', JSON_OBJECT('type', 'form_submitted', 'form_key', 'vendor-intake'),
+      'nodes', JSON_ARRAY(
+        JSON_OBJECT('id', 'validate_gstin', 'type', 'integration', 'label', 'Validate GSTIN'),
+        JSON_OBJECT('id', 'risk_scoring', 'type', 'ai_review', 'label', 'Risk Scoring'),
+        JSON_OBJECT('id', 'procurement_review', 'type', 'approval', 'label', 'Procurement Review'),
+        JSON_OBJECT('id', 'finance_review', 'type', 'approval', 'label', 'Finance Review'),
+        JSON_OBJECT('id', 'create_supplier', 'type', 'integration', 'label', 'Create Supplier')
+      ),
+      'edges', JSON_ARRAY(
+        JSON_OBJECT('from', 'validate_gstin', 'to', 'risk_scoring'),
+        JSON_OBJECT('from', 'risk_scoring', 'to', 'procurement_review'),
+        JSON_OBJECT('from', 'procurement_review', 'to', 'finance_review'),
+        JSON_OBJECT('from', 'finance_review', 'to', 'create_supplier')
+      ),
       'steps', JSON_ARRAY(
         JSON_OBJECT('id', 'validate_gstin', 'type', 'integration', 'system', 'gstin_registry'),
         JSON_OBJECT('id', 'risk_scoring', 'type', 'ai_review', 'model', 'supplier-risk-v2'),
@@ -96,6 +109,17 @@ VALUES
     1,
     JSON_OBJECT(
       'trigger', JSON_OBJECT('type', 'form_submitted', 'form_key', 'purchase-request'),
+      'nodes', JSON_ARRAY(
+        JSON_OBJECT('id', 'budget_check', 'type', 'rule', 'label', 'Budget Check'),
+        JSON_OBJECT('id', 'manager_approval', 'type', 'approval', 'label', 'Manager Approval'),
+        JSON_OBJECT('id', 'finance_approval', 'type', 'approval', 'label', 'Finance Approval'),
+        JSON_OBJECT('id', 'po_creation', 'type', 'integration', 'label', 'PO Creation')
+      ),
+      'edges', JSON_ARRAY(
+        JSON_OBJECT('from', 'budget_check', 'to', 'manager_approval'),
+        JSON_OBJECT('from', 'manager_approval', 'to', 'finance_approval'),
+        JSON_OBJECT('from', 'finance_approval', 'to', 'po_creation')
+      ),
       'steps', JSON_ARRAY(
         JSON_OBJECT('id', 'budget_check', 'type', 'rule', 'category', 'spend_control'),
         JSON_OBJECT('id', 'manager_approval', 'type', 'approval', 'role', 'operations_lead'),
@@ -116,6 +140,15 @@ VALUES
     1,
     JSON_OBJECT(
       'trigger', JSON_OBJECT('type', 'schedule', 'cron', '0 */2 * * *'),
+      'nodes', JSON_ARRAY(
+        JSON_OBJECT('id', 'pull_inventory', 'type', 'integration', 'label', 'Pull Inventory'),
+        JSON_OBJECT('id', 'forecast_demand', 'type', 'ai_forecast', 'label', 'Forecast Demand'),
+        JSON_OBJECT('id', 'create_reorder', 'type', 'workflow', 'label', 'Create Reorder')
+      ),
+      'edges', JSON_ARRAY(
+        JSON_OBJECT('from', 'pull_inventory', 'to', 'forecast_demand'),
+        JSON_OBJECT('from', 'forecast_demand', 'to', 'create_reorder')
+      ),
       'steps', JSON_ARRAY(
         JSON_OBJECT('id', 'pull_inventory', 'type', 'integration', 'system', 'store_pos'),
         JSON_OBJECT('id', 'forecast_demand', 'type', 'ai_forecast', 'horizon_days', 14),
@@ -134,19 +167,19 @@ SET @inventory_workflow_id = (SELECT id FROM workflows WHERE tenant_id = @tenant
 INSERT INTO rules (tenant_id, category, name, status, version, priority, expression)
 VALUES
   (@tenant_id, 'spend_control', 'Finance approval required above INR 250,000', 'active', 1, 10,
-    JSON_OBJECT('if', JSON_OBJECT('field', 'purchase.total_amount', 'operator', '>', 'value', 250000),
+    JSON_OBJECT('field', 'purchase.total_amount', 'operator', 'gt', 'value', 250000,
                 'then', JSON_OBJECT('approval_role', 'finance_approver', 'approver_user_id', @finance_id))),
   (@tenant_id, 'vendor_risk', 'High-risk vendors require compliance review', 'active', 1, 20,
-    JSON_OBJECT('if', JSON_OBJECT('field', 'vendor.risk_score', 'operator', '>=', 'value', 70),
+    JSON_OBJECT('field', 'vendor.risk_score', 'operator', 'gte', 'value', 70,
                 'then', JSON_OBJECT('add_step', 'compliance_review', 'sla_hours', 16))),
   (@tenant_id, 'inventory', 'Reorder when projected stock falls below seven days', 'active', 1, 30,
-    JSON_OBJECT('if', JSON_OBJECT('field', 'inventory.days_of_cover', 'operator', '<', 'value', 7),
+    JSON_OBJECT('field', 'inventory.days_of_cover', 'operator', 'lt', 'value', 7,
                 'then', JSON_OBJECT('create_purchase_request', TRUE, 'urgency', 'high'))),
   (@tenant_id, 'facilities', 'Escalate critical store maintenance within four hours', 'active', 1, 40,
-    JSON_OBJECT('if', JSON_OBJECT('all', JSON_ARRAY(JSON_OBJECT('field', 'ticket.priority', 'operator', '=', 'value', 'critical'))),
+    JSON_OBJECT('all', JSON_ARRAY(JSON_OBJECT('field', 'ticket.priority', 'operator', 'eq', 'value', 'critical')),
                 'then', JSON_OBJECT('approval_role', 'operations_lead', 'sla_hours', 4))),
   (@tenant_id, 'data_quality', 'Reject vendor submissions missing bank verification', 'active', 1, 50,
-    JSON_OBJECT('if', JSON_OBJECT('field', 'vendor.bank_verification_status', 'operator', '!=', 'value', 'verified'),
+    JSON_OBJECT('field', 'vendor.bank_verification_status', 'operator', 'ne', 'value', 'verified',
                 'then', JSON_OBJECT('status', 'needs_information', 'message', 'Bank verification must be completed.')));
 
 INSERT INTO forms (tenant_id, `key`, name, status, version, sections, fields)
